@@ -98,10 +98,11 @@ Per-folder tab colors, tokens for radius and blur, and the silhouette itself is 
 | `drag` | `'fling'\|'off'` | `'fling'` | grab the active folder and throw it (stack mode) |
 | `contentRenderer` | `(card, item, i) => void` | built-in | fills the folder interior with whatever you render |
 | `onSelect` | `(item, i) => void` | (none) | fired on click/Enter of the active folder (no built-in navigation) |
+| `onActiveChange` | `(i, item) => void` | (none) | fired when navigation moves to another folder; same payload as `fg-activechange` |
 | `folderPath` | `string` | manila default | SVG path `d` (viewBox `0 0 480 342`), or a `FOLDER_PATHS` preset |
 | `loop` | `boolean` | `true` | wrap-around |
 | `scrollNav` | `boolean` | `true` | wheel/trackpad cycles the stack/carousel |
-| `reducedMotion` | `'auto'\|'off'\|'force'` | `'auto'` | drops the 3D tilt when reduced |
+| `reducedMotion` | `'auto'\|'off'\|'force'` | `'auto'` | drops the 3D tilt and shortens transitions when reduced; `'auto'` follows the OS setting |
 | `defaultActiveIndex` | `number` | `0` | |
 | `label` | `string` | `'Folder gallery'` | `aria-label` for the listbox |
 
@@ -109,8 +110,14 @@ Handle: `next()`, `prev()`, `goTo(i)`, `setMode(m)`, `setPeek(p)`, `setColor(i, 
 
 Events (CustomEvent on the root, bubbling): `fg-select`, `fg-activechange`, `fg-modechange`, `fg-peekchange` (detail `{ peek }`), `fg-flingstart` and `fg-flingend` (detail `{ index, direction }`, direction `'next' | 'prev'`), each with `event.detail`. React props: `onSelect`, `onActiveChange`, `onModeChange`, `onPeekChange`, `onFlingStart`, `onFlingEnd`. Vue emits: `@select`, `@active-change`, `@mode-change`, `@peek-change`, `@fling-start`, `@fling-end`.
 
+Every option is available in the wrappers: as props in React and Vue (`grid={{ columns: 3 }}`, `:grid="{ columns: 3 }"`), and as attributes on `<folder-gallery>` (`mode`, `peek`, `drag`, `loop`, `scroll-nav`, `reduced-motion`, `default-active-index`, `label`, `folder-path`, `grid-columns`, `grid-gap`). Functions and `items` are element properties: `el.items`, `el.contentRenderer`, `el.onSelect`, `el.onActiveChange`. The React component also passes `id`, `className`, `style`, `data-*` and `aria-*` to its root `<div>`.
+
 ## Content
 Each folder renders what you give it: `item.src` for an image, `item.content` for an HTML string or a DOM node, or a `contentRenderer(card, item, index)` for anything richer. Set `item.decal` to an image URL and the photo prints on the folder's front panel; the back and tab keep their color. Contents slide out of the folder on hover; the `peek` option makes that always-on or turns it off.
+
+A string `item.content` is inserted as HTML, unescaped. Build a DOM node (or use `contentRenderer`) for anything that includes user-supplied text.
+
+Links, buttons and form fields inside a folder keep working: clicking or pressing Enter on one does not fire `onSelect`, typing in a field does not navigate, and a drag does not start from one.
 
 ## Silhouette
 `folderPath` takes any SVG path `d` in the `0 0 480 342` viewBox. Three presets ship as `FOLDER_PATHS`: `left` (the default tab), `right` (tab mirrored), and `tray` (no tab). Pass one instead of a raw string:
@@ -134,6 +141,9 @@ gallery.setGradient(0, null);                          // back to the flat front
 
 ## Theming
 Override the CSS custom properties on `.fg-root`: `--fg-folder-bg`, `--fg-radius`, `--fg-perspective`, `--fg-ease`, `--fg-front`, `--fg-front-solid`, `--fg-active-blur`, `--fg-label`, `--fg-dot`, `--fg-dot-active`, `--fg-scene-height`, `--fg-gap`, `--fg-folder-shadow`, `--fg-gradient-opacity`, `--fg-label-size`, `--fg-label-weight`, `--fg-label-tracking`. Light is the default; dark applies automatically under `prefers-color-scheme: dark`, and `data-fg-theme="light"` or `"dark"` on `.fg-root` overrides either way.
+
+## Sizing
+The gallery is as wide as its mode wants (480px for the stack, 720px for grid and carousel), capped at 92% of the viewport and at the width of whatever container you put it in. It relayouts when that container resizes, not only when the window does.
 
 ## Limits
 Client-rendered only: folders paint after JS runs, there is no SSR of the layout itself. Every folder is a live 3D layer, so the sweet spot is 12 items or fewer, not hundreds. Uses `aspect-ratio` and `backdrop-filter`: evergreen browsers only, no IE fallback.
