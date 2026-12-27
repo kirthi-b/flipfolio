@@ -63,6 +63,22 @@ describe('keyboard: controls inside a folder keep their own keys', () => {
     expect(space.defaultPrevented).toBe(false);
   });
 
+  it('does not select or navigate when a link or button inside a folder is clicked', () => {
+    const onSelect = vi.fn();
+    const h = createFolderGallery(root, {
+      items: [
+        { label: 'One', content: '<button class="inner">Open</button>' },
+        { label: 'Two', content: '<button class="inner">Open</button>' },
+      ],
+      onSelect,
+    });
+    const [first, second] = root.querySelectorAll('.inner');
+    first.click();  // inside the active folder: would have selected
+    second.click(); // inside another folder: would have navigated
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(h.getActiveIndex()).toBe(0);
+  });
+
   it('does not navigate on arrows/Home/End typed in a text field inside the folder', () => {
     const h = withControls();
     const field = root.querySelector('.field');

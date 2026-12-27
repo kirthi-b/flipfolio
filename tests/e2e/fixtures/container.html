@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>flipfolio fixture: narrow containers and inner controls</title>
+  <link rel="stylesheet" href="/dist/folder-gallery.css">
+  <style>
+    body { margin: 0; padding: 20px; display: flex; gap: 40px; align-items: flex-start; }
+    .box { width: 320px; padding-top: 80px; }
+  </style>
+</head>
+<body>
+  <div class="box"><div id="stack"></div></div>
+  <div class="box" id="gridBox"><div id="grid"></div></div>
+  <div class="box"><div id="carousel"></div></div>
+  <script type="module">
+    import { createFolderGallery } from '/dist/index.js';
+    const items = ['#13303f', '#75754f', '#8a7259', '#4f6b7c', '#3d7dae'].map((color, i) => ({
+      label: `Item ${i + 1}`,
+      color,
+      content: `<a class="inner" href="#opened-${i + 1}">Open ${i + 1}</a>`,
+    }));
+    window.selected = [];
+    for (const mode of ['stack', 'grid', 'carousel']) {
+      createFolderGallery(document.getElementById(mode), {
+        items, mode, peek: 'always',
+        onSelect: (item) => window.selected.push(`${mode}:${item.label}`),
+      });
+    }
+  </script>
+</body>
+</html>

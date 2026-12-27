@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createFolderGallery } from '../src/folder-gallery.js';
 
 const ITEMS = [
@@ -51,5 +51,43 @@ describe('a build that throws leaves the root untouched', () => {
     expect(() => createFolderGallery(root, { items: [null] })).toThrow();
     expect(root.childNodes.length).toBe(0);
     expect(root.classList.contains('fg-root')).toBe(false);
+  });
+});
+
+describe('container resize', () => {
+  let observers;
+  beforeEach(() => {
+    observers = [];
+    globalThis.ResizeObserver = class {
+      constructor(cb) { this.cb = cb; this.targets = []; this.disconnected = false; observers.push(this); }
+      observe(el) { this.targets.push(el); }
+      disconnect() { this.disconnected = true; }
+    };
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => { vi.useRealTimers(); delete globalThis.ResizeObserver; });
+
+  it('relayouts the grid when the scene width changes, and disconnects on destroy', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const h = createFolderGallery(root, {
+      items: [{ label: 'A' }, { label: 'B' }, { label: 'C' }],
+      mode: 'grid',
+      grid: { columns: 1, gap: 0 },
+    });
+    const scene = root.querySelector('.fg-scene');
+    const card = root.querySelector('.fg-card');
+    expect(observers.length).toBe(1);
+    expect(observers[0].targets).toEqual([scene]);
+    expect(card.style.width).toBe('720px'); // jsdom has no layout: the mode's logical width
+
+    Object.defineProperty(scene, 'clientWidth', { configurable: true, value: 300 });
+    observers[0].cb([]);
+    expect(card.style.width).toBe('720px'); // deferred a frame
+    vi.advanceTimersToNextFrame();
+    expect(card.style.width).toBe('300px');
+
+    h.destroy();
+    expect(observers[0].disconnected).toBe(true);
   });
 });

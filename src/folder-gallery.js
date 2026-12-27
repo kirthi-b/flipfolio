@@ -427,10 +427,12 @@ export function createFolderGallery(root, options = {}) {
   }
   // Scene width tracks the active mode so the layout math (which assumes the
   // mode's logical width) matches the actually-rendered card width. Layouts
-  // then read scene.clientWidth, so everything stays self-consistent at any size.
+  // then read scene.clientWidth, so everything stays self-consistent at any
+  // size (the stylesheet also caps the scene at its container's width).
   function sizeScene() {
     scene.style.width = `min(${MODE_WIDTHS[mode]}px, 92vw)`;
   }
+  let laidOutWidth = -1; // scene width the current layout was computed for
   function applyLayout() {
     sizeScene();
     (mode === 'grid' ? layoutGrid : mode === 'carousel' ? layoutCarousel : layoutStack)();
@@ -441,6 +443,10 @@ export function createFolderGallery(root, options = {}) {
     cardEls.forEach((c, i) => { c.tabIndex = i === active ? 0 : -1; });
     const cur = items[active];
     live.textContent = cur && cur.label ? `${active + 1} of ${n}: ${cur.label}` : `${active + 1} of ${n}`;
+    // Read last, on purpose: measuring before the transforms are written would
+    // flush the cards' untransformed first style and make them animate in from
+    // a flat pile on creation.
+    laidOutWidth = scene.clientWidth;
   }
 
   /* ── Navigation ── */
@@ -479,8 +485,11 @@ export function createFolderGallery(root, options = {}) {
   let suppressClick = false; // a real drag eats the click that follows pointerup
 
   cardEls.forEach((card, i) => {
-    on(card, 'click', () => {
+    on(card, 'click', (e) => {
       if (suppressClick) { suppressClick = false; return; }
+      // A click on a link/button inside the folder is that control's click
+      // (keyboard activation arrives here as a click too), not a selection.
+      if (within(e.target, INTERACTIVE)) return;
       i === active ? select(i) : goTo(i);
     });
     on(card, 'keydown', (e) => {
@@ -691,8 +700,26 @@ export function createFolderGallery(root, options = {}) {
     on(window, 'pointercancel', endDrag);
   }
 
-  let resizeTimer;
-  on(window, 'resize', () => { clearTimeout(resizeTimer); resizeTimer = later(applyLayout, 150); });
+  /* Relayout when the scene's width changes. The scene is capped by its
+     container (max-width: 100% in the stylesheet), so that is not only a
+     viewport resize: a sidebar opening, a tab becoming visible, or a parent
+     animating all change it. ResizeObserver sees every case; the debounced
+     window listener is the fallback where it does not exist. The relayout is
+     deferred a frame because it writes the scene's height, and resizing the
+     observed element inside its own callback trips the observer's loop guard. */
+  if (typeof ResizeObserver === 'function') {
+    let pending = false;
+    const ro = new ResizeObserver(() => {
+      if (pending || scene.clientWidth === laidOutWidth) return;
+      pending = true;
+      frame(() => { pending = false; if (scene.clientWidth !== laidOutWidth) applyLayout(); });
+    });
+    ro.observe(scene);
+    cleanups.push(() => ro.disconnect());
+  } else {
+    let resizeTimer;
+    on(window, 'resize', () => { clearTimeout(resizeTimer); timers.delete(resizeTimer); resizeTimer = later(applyLayout, 150); });
+  }
 
   // Keep `reduced` in sync if the OS setting changes while mounted (the CSS
   // updates live; this re-runs the JS motion branches to match).

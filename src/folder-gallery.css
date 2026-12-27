@@ -76,6 +76,7 @@
 .fg-scene {
   position: relative;
   width: min(480px, 92vw); /* JS overrides per mode; this is the stack default */
+  max-width: 100%;         /* never wider than the container it is placed in */
   height: var(--fg-scene-height, 440px); /* stack default; grid/carousel set it in JS */
   perspective: var(--fg-perspective);
   transform-style: preserve-3d;
