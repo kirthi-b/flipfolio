@@ -172,3 +172,16 @@ describe('Vue exposed API', () => {
     expect(api.getGradient(0)).toBeUndefined();
   });
 });
+
+describe('Vue grid prop', () => {
+  it('reaches the core and rebuilds when it changes', async () => {
+    const grid = ref({ columns: 1, gap: 0 });
+    app = createApp({ render: () => h(FolderGallery, { items: ITEMS, mode: 'grid', grid: grid.value }) });
+    app.mount(container);
+    expect(cards()[0].style.width).toBe('720px');
+    expect(container.firstChild.hasAttribute('grid')).toBe(false);
+    grid.value = { columns: 2, gap: 0 };
+    await nextTick();
+    expect(cards()[0].style.width).toBe('360px');
+  });
+});

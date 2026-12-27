@@ -8,7 +8,7 @@
  *     :items="items"
  *     mode="stack"
  *     @select="(item, i) => ..."
- *     ref="gallery"            // -> { next, prev, goTo, setMode, setPeek, getActiveIndex, getMode }
+ *     ref="gallery"            // -> the core handle, minus destroy()
  *   />
  *
  * Written as a plain render function (no SFC / template compilation) so the
@@ -38,6 +38,7 @@ export const FolderGallery = defineComponent({
     reducedMotion: { type: String, default: undefined },
     defaultActiveIndex: { type: Number, default: undefined },
     label: { type: String, default: undefined },
+    grid: { type: Object, default: undefined },
   },
   // emit('select', ...) dispatches to the current @select handler, so there is
   // no stale-closure problem the React wrapper has to work around with refs.
@@ -66,6 +67,7 @@ export const FolderGallery = defineComponent({
         reducedMotion: props.reducedMotion,
         defaultActiveIndex: props.defaultActiveIndex,
         label: props.label,
+        grid: props.grid,
         // Read props.contentRenderer at call time so a swapped renderer is
         // picked up on the next (structural) rebuild without a stale ref.
         contentRenderer: props.contentRenderer
@@ -106,6 +108,10 @@ export const FolderGallery = defineComponent({
         () => props.reducedMotion,
         () => props.defaultActiveIndex,
         () => props.label,
+        // By value, so an inline `:grid="{ columns: 3 }"` (a new object per
+        // render) does not rebuild the gallery every time.
+        () => props.grid && props.grid.columns,
+        () => props.grid && props.grid.gap,
       ],
       () => { teardown(); build(); },
     );

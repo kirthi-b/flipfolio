@@ -172,3 +172,22 @@ describe('React imperative handle', () => {
     expect(handle.getGradient(0)).toBeUndefined();
   });
 });
+
+describe('React grid prop', () => {
+  const width = () => cards()[0].style.width;
+
+  it('reaches the core and stays off the DOM node', () => {
+    render({ items: ITEMS, mode: 'grid', grid: { columns: 1, gap: 0 } });
+    expect(width()).toBe('720px');
+    expect(container.firstChild.hasAttribute('grid')).toBe(false);
+  });
+
+  it('rebuilds when columns change, but not for a new object with the same values', () => {
+    render({ items: ITEMS, mode: 'grid', grid: { columns: 1, gap: 0 } });
+    const before = cards()[0];
+    render({ items: ITEMS, mode: 'grid', grid: { columns: 1, gap: 0 } });
+    expect(cards()[0]).toBe(before);
+    render({ items: ITEMS, mode: 'grid', grid: { columns: 2, gap: 0 } });
+    expect(width()).toBe('360px');
+  });
+});

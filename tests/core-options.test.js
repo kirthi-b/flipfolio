@@ -537,3 +537,20 @@ describe('resize', () => {
     expect(root.childNodes.length).toBe(0);
   });
 });
+
+describe('onActiveChange option', () => {
+  it('is called with (index, item) on navigation, alongside the event', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const items = [{ label: 'A' }, { label: 'B' }, { label: 'C' }];
+    const onActiveChange = vi.fn();
+    const events = [];
+    root.addEventListener('fg-activechange', (e) => events.push(e.detail.index));
+    const h = createFolderGallery(root, { items, onActiveChange });
+    expect(onActiveChange).not.toHaveBeenCalled(); // not for the initial index
+    h.next();
+    h.goTo(1); // no change, no call
+    expect(onActiveChange.mock.calls).toEqual([[1, items[1]]]);
+    expect(events).toEqual([1]);
+  });
+});

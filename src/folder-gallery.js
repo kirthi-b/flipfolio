@@ -8,6 +8,7 @@
  *     items: [{ label, color, src }, ...],   // or { content: Node | html }
  *     mode: 'stack',                          // 'stack' | 'grid' | 'carousel'
  *     onSelect: (item, index) => { ... },
+ *     onActiveChange: (index, item) => { ... },
  *   });
  *   gallery.next(); gallery.setMode('grid'); gallery.destroy();
  *
@@ -453,6 +454,7 @@ export function createFolderGallery(root, options = {}) {
     active = next;
     applyLayout();
     emit('fg-activechange', { index: active, item: items[active] });
+    if (typeof opts.onActiveChange === 'function') opts.onActiveChange(active, items[active]);
   }
   function select(i) {
     if (destroyed) return;

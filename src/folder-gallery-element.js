@@ -1,7 +1,7 @@
 /* ============================================================================
  * <folder-gallery> - Custom Element wrapper around the framework-agnostic core.
  *
- *   import { defineFolderGallery } from 'folder-gallery/element';
+ *   import { defineFolderGallery } from 'flipfolio/element';
  *   defineFolderGallery();               // registers <folder-gallery>
  *
  *   <folder-gallery mode="grid"></folder-gallery>
@@ -24,7 +24,7 @@ const ElementBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
 
 export class FolderGalleryElement extends ElementBase {
   static get observedAttributes() {
-    return ['mode', 'peek', 'drag', 'loop', 'scroll-nav', 'reduced-motion', 'default-active-index', 'label', 'folder-path'];
+    return ['mode', 'peek', 'drag', 'loop', 'scroll-nav', 'reduced-motion', 'default-active-index', 'label', 'folder-path', 'grid-columns', 'grid-gap'];
   }
 
   constructor() {
@@ -44,7 +44,9 @@ export class FolderGalleryElement extends ElementBase {
     // Optional declarative items via a JSON `items` attribute.
     if (!this._items.length && this.getAttribute('items')) {
       try {
-        this._items = JSON.parse(this.getAttribute('items'));
+        const parsed = JSON.parse(this.getAttribute('items'));
+        if (Array.isArray(parsed)) this._items = parsed;
+        else console.warn('<folder-gallery> items attribute must be a JSON array');
       } catch (err) {
         console.warn(
           '<folder-gallery> malformed items attribute:',
@@ -59,8 +61,9 @@ export class FolderGalleryElement extends ElementBase {
 
   attributeChangedCallback(name, _oldValue, newValue) {
     if (!this._handle) return;
-    if (name === 'mode') { this._handle.setMode(newValue); return; }
-    if (name === 'peek') { this._handle.setPeek(newValue); return; }
+    // A removed attribute (null) returns to the default rather than sticking.
+    if (name === 'mode') { this._handle.setMode(newValue === null ? 'stack' : newValue); return; }
+    if (name === 'peek') { this._handle.setPeek(newValue === null ? 'hover' : newValue); return; }
     this._render(); // any other observed attribute → rebuild
   }
 
@@ -75,6 +78,14 @@ export class FolderGalleryElement extends ElementBase {
     if (this.hasAttribute('default-active-index')) opts.defaultActiveIndex = parseInt(this.getAttribute('default-active-index'), 10) || 0;
     if (this.hasAttribute('label')) opts.label = this.getAttribute('label');
     if (this.hasAttribute('folder-path')) opts.folderPath = this.getAttribute('folder-path');
+    if (this.hasAttribute('grid-columns') || this.hasAttribute('grid-gap')) {
+      opts.grid = {};
+      // parseFloat('') is NaN, which the core treats as unset.
+      if (this.hasAttribute('grid-columns')) opts.grid.columns = parseFloat(this.getAttribute('grid-columns'));
+      if (this.hasAttribute('grid-gap')) opts.grid.gap = parseFloat(this.getAttribute('grid-gap'));
+    }
+    // Callbacks are read at call time, so assigning one after connect just works.
+    opts.onActiveChange = (index, item) => { if (typeof this.onActiveChange === 'function') this.onActiveChange(index, item); };
     if (typeof this.contentRenderer === 'function') opts.contentRenderer = this.contentRenderer;
     if (typeof this.onSelect === 'function') opts.onSelect = this.onSelect;
     return opts;

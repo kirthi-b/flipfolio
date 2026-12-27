@@ -1,7 +1,13 @@
-import type { ComponentType, CSSProperties, Ref } from 'react';
-import type { FolderItem, GalleryMode, PeekMode, DragMode, FolderGalleryOptions, FolderGalleryHandle } from './index';
+import type { ForwardRefExoticComponent, HTMLAttributes, RefAttributes } from 'react';
+import type { FolderItem, GalleryMode, PeekMode, DragMode, FolderGalleryOptions, FolderGalleryHandle } from './index.js';
 
-export interface FolderGalleryProps {
+/** What a `ref` on `<FolderGallery>` exposes: the core handle minus
+ *  `destroy()` (React owns the lifecycle). */
+export type FolderGalleryRef = Omit<FolderGalleryHandle, 'destroy'>;
+
+/** Gallery props, plus any attribute of the root `<div>` (`id`, `className`,
+ *  `style`, `data-*`, `aria-*`, ...). */
+export interface FolderGalleryProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelect'> {
   items: FolderItem[];
   mode?: GalleryMode;
   peek?: PeekMode;
@@ -19,10 +25,8 @@ export interface FolderGalleryProps {
   reducedMotion?: 'auto' | 'off' | 'force';
   defaultActiveIndex?: number;
   label?: string;
-  className?: string;
-  style?: CSSProperties;
-  ref?: Ref<FolderGalleryHandle>;
+  grid?: FolderGalleryOptions['grid'];
 }
 
-export declare const FolderGallery: ComponentType<FolderGalleryProps>;
+export declare const FolderGallery: ForwardRefExoticComponent<FolderGalleryProps & RefAttributes<FolderGalleryRef>>;
 export default FolderGallery;

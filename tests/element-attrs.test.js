@@ -22,6 +22,7 @@ describe('observed attributes', () => {
   it('lists exactly the documented attributes', () => {
     expect(FolderGalleryElement.observedAttributes).toEqual([
       'mode', 'peek', 'drag', 'loop', 'scroll-nav', 'reduced-motion', 'default-active-index', 'label', 'folder-path',
+      'grid-columns', 'grid-gap',
     ]);
   });
 });
@@ -272,5 +273,45 @@ describe('imperative API', () => {
 describe('defineFolderGallery', () => {
   it('returns the element class', () => {
     expect(defineFolderGallery()).toBe(FolderGalleryElement);
+  });
+});
+
+describe('grid attributes', () => {
+  const width = (el) => el.querySelector('.fg-card').style.width;
+
+  it('grid-columns and grid-gap pin the grid layout, and rebuild on change', () => {
+    const el = make({ mode: 'grid', 'grid-columns': '1', 'grid-gap': '0' });
+    expect(width(el)).toBe('720px');
+    el.setAttribute('grid-columns', '2');
+    expect(width(el)).toBe('360px');
+    el.setAttribute('grid-gap', '20');
+    expect(width(el)).toBe('350px');
+  });
+});
+
+describe('removing mode / peek attributes', () => {
+  it('falls back to the defaults instead of keeping the old value', () => {
+    const el = make({ mode: 'grid', peek: 'off' });
+    el.removeAttribute('mode');
+    el.removeAttribute('peek');
+    expect(el.getMode()).toBe('stack');
+    expect(el.getPeek()).toBe('hover');
+  });
+});
+
+describe('onActiveChange property', () => {
+  it('is called with (index, item) on navigation', () => {
+    const el = make();
+    el.onActiveChange = vi.fn();
+    el.next();
+    expect(el.onActiveChange).toHaveBeenCalledWith(1, ITEMS[1]);
+  });
+});
+
+describe('items attribute', () => {
+  it('ignores JSON that is not an array', () => {
+    const el = make({ items: '{"label":"nope"}' }, null);
+    expect(el.items).toEqual([]);
+    expect(el.querySelectorAll('.fg-card').length).toBe(0);
   });
 });

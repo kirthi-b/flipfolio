@@ -14,6 +14,5 @@ export default defineConfig({
   sourcemap: true,
   minify: false, // let the consumer's bundler minify
   // Hand-written types + the stylesheet ride along into dist.
-  onSuccess:
-    'cp src/folder-gallery.d.ts dist/index.d.ts && cp src/folder-gallery-element.d.ts dist/element.d.ts && cp src/folder-gallery-react.d.ts dist/react.d.ts && cp src/folder-gallery-vue.d.ts dist/vue.d.ts && cp src/folder-gallery.css dist/folder-gallery.css',
+  onSuccess: 'node scripts/copy-assets.mjs',
 });

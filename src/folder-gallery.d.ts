@@ -5,7 +5,8 @@ export interface FolderItem {
   color?: string;
   /** Image URL for the built-in default content renderer. */
   src?: string;
-  /** Arbitrary interior content: an HTML string or a DOM node. */
+  /** Arbitrary interior content: an HTML string or a DOM node. A string is
+   *  inserted as HTML, unescaped - never pass untrusted text here. */
   content?: string | Node;
   /** Image URL printed on the folder's front panel; back and tab keep their color. */
   decal?: string;
@@ -27,6 +28,9 @@ export interface FolderGalleryOptions {
   contentRenderer?: (card: HTMLElement, item: FolderItem, index: number) => void;
   /** Fired on click/Enter of the active folder. No built-in navigation. */
   onSelect?: (item: FolderItem, index: number) => void;
+  /** Fired when navigation moves to another folder (not for the initial one).
+   *  Same payload as the `fg-activechange` event. */
+  onActiveChange?: (index: number, item: FolderItem) => void;
   /** SVG path `d` for the folder silhouette (viewBox `0 0 480 342`). */
   folderPath?: string;
   loop?: boolean;

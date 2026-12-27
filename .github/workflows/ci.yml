@@ -27,13 +27,15 @@ jobs:
       - run: npm run build
       - name: Verify build output
         run: |
-          for f in dist/index.js dist/index.cjs dist/index.d.ts \
-                   dist/element.js dist/element.cjs dist/element.d.ts \
-                   dist/react.js dist/react.cjs dist/react.d.ts \
-                   dist/vue.js dist/vue.cjs dist/vue.d.ts \
+          for f in dist/index.js dist/index.cjs dist/index.d.ts dist/index.d.cts \
+                   dist/element.js dist/element.cjs dist/element.d.ts dist/element.d.cts \
+                   dist/react.js dist/react.cjs dist/react.d.ts dist/react.d.cts \
+                   dist/vue.js dist/vue.cjs dist/vue.d.ts dist/vue.d.cts \
                    dist/folder-gallery.css; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
+      - name: Type-check the published entry points (ESM and CJS consumers)
+        run: npx tsc -p tests/types
       - name: Package contents
         run: npm pack --dry-run
 

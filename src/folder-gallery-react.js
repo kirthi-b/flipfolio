@@ -1,14 +1,14 @@
 /* ============================================================================
- * folder-gallery/react - thin React wrapper over the framework-agnostic core.
+ * flipfolio/react - thin React wrapper over the framework-agnostic core.
  *
- *   import { FolderGallery } from 'folder-gallery/react';
- *   import 'folder-gallery/styles.css';
+ *   import { FolderGallery } from 'flipfolio/react';
+ *   import 'flipfolio/styles.css';
  *
  *   <FolderGallery
  *     items={items}
  *     mode="stack"
  *     onSelect={(item, i) => ...}
- *     ref={galleryRef}          // -> { next, prev, goTo, setMode, getActiveIndex, getMode }
+ *     ref={galleryRef}          // -> the core handle, minus destroy()
  *   />
  *
  * Written without JSX so the package builds with no React toolchain;
@@ -37,6 +37,7 @@ export const FolderGallery = forwardRef(function FolderGallery(props, ref) {
     reducedMotion,
     defaultActiveIndex,
     label,
+    grid,
     className,
     style,
     ...rest
@@ -44,6 +45,10 @@ export const FolderGallery = forwardRef(function FolderGallery(props, ref) {
 
   const rootRef = useRef(null);
   const handleRef = useRef(null);
+  // Compared by value: an inline `grid={{ columns: 3 }}` is a new object every
+  // render and must not rebuild the gallery each time.
+  const gridColumns = grid ? grid.columns : undefined;
+  const gridGap = grid ? grid.gap : undefined;
 
   // Callbacks live in refs so a new inline closure per render doesn't force a
   // full gallery rebuild (and the core never holds a stale reference).
@@ -66,6 +71,7 @@ export const FolderGallery = forwardRef(function FolderGallery(props, ref) {
       reducedMotion,
       defaultActiveIndex,
       label,
+      grid: gridColumns === undefined && gridGap === undefined ? undefined : { columns: gridColumns, gap: gridGap },
       contentRenderer: callbacksRef.current.contentRenderer
         ? (card, item, i) => callbacksRef.current.contentRenderer(card, item, i)
         : undefined,
@@ -113,7 +119,7 @@ export const FolderGallery = forwardRef(function FolderGallery(props, ref) {
     };
     // mode and peek are handled by the effects below without a rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, drag, folderPath, loop, scrollNav, reducedMotion, defaultActiveIndex, label]);
+  }, [items, drag, folderPath, loop, scrollNav, reducedMotion, defaultActiveIndex, label, gridColumns, gridGap]);
 
   // Mode changes reuse the live instance.
   useEffect(() => {

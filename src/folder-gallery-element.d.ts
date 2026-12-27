@@ -1,9 +1,10 @@
-import type { FolderItem, GalleryMode, PeekMode, FolderGalleryOptions } from './index';
+import type { FolderItem, GalleryMode, PeekMode, FolderGalleryOptions } from './index.js';
 
 export declare class FolderGalleryElement extends HTMLElement {
   items: FolderItem[];
   contentRenderer?: FolderGalleryOptions['contentRenderer'];
   onSelect?: FolderGalleryOptions['onSelect'];
+  onActiveChange?: FolderGalleryOptions['onActiveChange'];
   next(): void;
   prev(): void;
   goTo(index: number): void;

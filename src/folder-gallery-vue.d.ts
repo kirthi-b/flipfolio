@@ -1,5 +1,5 @@
 import type { DefineComponent } from 'vue';
-import type { FolderItem, GalleryMode, PeekMode, DragMode, FolderGalleryOptions, FolderGalleryHandle } from './index';
+import type { FolderItem, GalleryMode, PeekMode, DragMode, FolderGalleryOptions, FolderGalleryHandle } from './index.js';
 
 export interface FolderGalleryProps {
   items?: FolderItem[];
@@ -13,16 +13,19 @@ export interface FolderGalleryProps {
   reducedMotion?: 'auto' | 'off' | 'force';
   defaultActiveIndex?: number;
   label?: string;
+  grid?: FolderGalleryOptions['grid'];
 }
 
-export interface FolderGalleryEmits {
-  (e: 'select', item: FolderItem, index: number): void;
-  (e: 'active-change', index: number, item: FolderItem): void;
-  (e: 'mode-change', mode: GalleryMode): void;
-  (e: 'peek-change', peek: PeekMode): void;
-  (e: 'fling-start', index: number, direction: 'next' | 'prev'): void;
-  (e: 'fling-end', index: number, direction: 'next' | 'prev'): void;
-}
+/** Event name -> listener signature. Keys are camelCase so Vue's types map
+ *  them to `onActiveChange` etc.; templates use `@active-change` as usual. */
+export type FolderGalleryEmits = {
+  select: (item: FolderItem, index: number) => void;
+  activeChange: (index: number, item: FolderItem) => void;
+  modeChange: (mode: GalleryMode) => void;
+  peekChange: (peek: PeekMode) => void;
+  flingStart: (index: number, direction: 'next' | 'prev') => void;
+  flingEnd: (index: number, direction: 'next' | 'prev') => void;
+};
 
 /** The methods exposed via a template ref (`ref="gallery"`). */
 export type FolderGalleryExpose = Pick<
