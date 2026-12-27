@@ -58,6 +58,14 @@ const DRAG_MODES = new Set(['fling', 'off']);
 const INSTANCES = new WeakMap();
 
 const MODE_WIDTHS = { stack: 480, grid: 720, carousel: 720 };
+
+/* Controls a consumer may render inside a folder. They keep their own keys and
+ * pointer gestures: the gallery must not navigate on an arrow typed in a text
+ * field, fire onSelect for Enter on an inner button, or start a drag (pointer
+ * capture retargets the click) from a link. */
+const INTERACTIVE = 'a[href],button,input,select,textarea,summary,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"])';
+const TEXT_ENTRY = 'input,select,textarea,[contenteditable]:not([contenteditable="false"])';
+const within = (target, selector) => !!(target && target.closest && target.closest(selector));
 const SCROLL_THRESHOLD = 30;
 const SCROLL_COOLDOWN = { stack: 450, carousel: 300 };
 
@@ -100,7 +108,9 @@ function folderColors(hex) {
 function paintFolder(card, hex) {
   const c = folderColors(hex);
   if (!c) return; // ignore a malformed color rather than paint rgb(NaN,...)
-  card.style.setProperty('--fg-folder-bg', hex);
+  // hexToRgb accepts a hash-less hex; the custom property needs the hash to be
+  // a valid CSS color (and getColor() reads it back).
+  card.style.setProperty('--fg-folder-bg', '#' + String(hex).trim().replace(/^#/, ''));
   card.style.setProperty('--fg-front', c.front);
   card.style.setProperty('--fg-front-solid', c.frontSolid);
   card.style.setProperty('--fg-label-on-color', c.label);
@@ -201,6 +211,11 @@ export function createFolderGallery(root, options = {}) {
   root.setAttribute('data-fg-mode', mode);
   root.setAttribute('data-fg-peek', PEEK_MODES.has(opts.peek) ? opts.peek : 'hover');
   root.setAttribute('data-fg-drag', DRAG_MODES.has(opts.drag) ? opts.drag : 'fling');
+  // Carry an explicit reducedMotion choice to the stylesheet, which otherwise
+  // only knows the OS setting: 'force' shortens transitions regardless of it,
+  // 'off' keeps them regardless of it. 'auto' leaves the media query in charge.
+  if (opts.reducedMotion === 'force') root.setAttribute('data-fg-motion', 'reduce');
+  else if (opts.reducedMotion === 'off') root.setAttribute('data-fg-motion', 'full');
   const scene = document.createElement('div');
   scene.className = 'fg-scene';
   scene.setAttribute('role', 'listbox');
@@ -227,6 +242,7 @@ export function createFolderGallery(root, options = {}) {
     root.removeAttribute('data-fg-mode');
     root.removeAttribute('data-fg-peek');
     root.removeAttribute('data-fg-drag');
+    root.removeAttribute('data-fg-motion');
     INSTANCES.delete(root);
   }
 
@@ -466,6 +482,9 @@ export function createFolderGallery(root, options = {}) {
       i === active ? select(i) : goTo(i);
     });
     on(card, 'keydown', (e) => {
+      // Only keys pressed on the card itself: Enter/Space on a button or link
+      // inside the folder belongs to that control.
+      if (e.target !== card) return;
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i); }
     });
   });
@@ -479,6 +498,13 @@ export function createFolderGallery(root, options = {}) {
         keyboard nav depend on that first click means the only way to
         "activate" arrows is to risk navigating away. Hover is enough. */
   function handleArrowKeys(e) {
+    // Already handled (the scene listener ran, and the same event is now
+    // bubbling to the document listener): one key press is one step.
+    if (e.defaultPrevented) return false;
+    // Modified arrows are browser/OS shortcuts (Alt+Left is Back).
+    if (e.altKey || e.ctrlKey || e.metaKey) return false;
+    // Caret movement inside a text field in a folder stays in the field.
+    if (within(e.target, TEXT_ENTRY)) return false;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(active + 1); return true; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(active - 1); return true; }
     if (e.key === 'Home') { e.preventDefault(); goTo(0); return true; }
@@ -507,6 +533,7 @@ export function createFolderGallery(root, options = {}) {
        it, instead of requiring the pointer over the exact folder art. */
     on(root, 'wheel', (e) => {
       if (mode === 'grid') return;
+      if (e.ctrlKey) return; // pinch-zoom on a trackpad arrives as ctrl+wheel
       const atStart = !opts.loop && active === 0 && e.deltaY < 0;
       const atEnd = !opts.loop && active === n - 1 && e.deltaY > 0;
       if (atStart || atEnd) return;
@@ -536,6 +563,9 @@ export function createFolderGallery(root, options = {}) {
     // In stack mode the pointer-based drag below owns the gesture; letting
     // both fire would advance twice per swipe.
     if (dragEnabled && mode === 'stack') return;
+    // Grid has no "next" to swipe to: a swipe over it is the page scrolling,
+    // and must not silently move the selection (the wheel skips grid too).
+    if (mode === 'grid') return;
     const dx = touchStartX - e.changedTouches[0].clientX;
     const dy = touchStartY - e.changedTouches[0].clientY;
     const ax = Math.abs(dx);
@@ -559,16 +589,20 @@ export function createFolderGallery(root, options = {}) {
     const FLING_VEL = 0.5;
     const TAP_SLOP = 6;
     let dragCard = null;
+    let dragPointer;
     let dragBase = '';
     let startPX = 0, startPY = 0, dragDX = 0, dragDY = 0;
     let lastX = 0, lastY = 0, lastT = 0, velX = 0, velY = 0;
 
     on(scene, 'pointerdown', (e) => {
       if (mode !== 'stack') return;
+      if (dragCard) return; // a second finger must not restart the gesture
       if (e.button !== undefined && e.button !== 0) return;
       const card = e.target && e.target.closest ? e.target.closest('.fg-card') : null;
       if (!card || !card.classList.contains('is-active')) return;
+      if (within(e.target, INTERACTIVE)) return; // links/buttons in the folder stay clickable
       dragCard = card;
+      dragPointer = e.pointerId;
       dragBase = card.style.transform;
       startPX = e.clientX; startPY = e.clientY;
       dragDX = 0; dragDY = 0;
@@ -580,8 +614,10 @@ export function createFolderGallery(root, options = {}) {
         try { card.setPointerCapture(e.pointerId); } catch (_) { /* jsdom / detached */ }
       }
     });
+    // Only the pointer that grabbed the folder moves or releases it.
+    const otherPointer = (e) => dragPointer !== undefined && e.pointerId !== undefined && e.pointerId !== dragPointer;
     on(window, 'pointermove', (e) => {
-      if (!dragCard) return;
+      if (!dragCard || otherPointer(e)) return;
       dragDX = e.clientX - startPX;
       dragDY = e.clientY - startPY;
       const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -594,8 +630,8 @@ export function createFolderGallery(root, options = {}) {
       // and reads as physically picking it up.
       dragCard.style.transform = `${dragBase} translate3d(${dragDX}px, ${dragDY}px, 40px) rotate(${(dragDX * DRAG_ROT).toFixed(2)}deg)`;
     });
-    const endDrag = () => {
-      if (!dragCard) return;
+    const endDrag = (e) => {
+      if (!dragCard || otherPointer(e)) return;
       const card = dragCard;
       dragCard = null;
       card.classList.remove('fg-card--dragging');

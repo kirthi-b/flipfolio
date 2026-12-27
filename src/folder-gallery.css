@@ -302,6 +302,15 @@
   white-space: nowrap;
 }
 
+/* Reduced motion: the OS setting by default. The `reducedMotion` option marks
+   the root so 'force' applies this without the OS setting and 'off' opts out. */
 @media (prefers-reduced-motion: reduce) {
-  .fg-card, .fg-content, .fg-front, .fg-dot { transition-duration: 1ms; }
+  .fg-root:not([data-fg-motion='full']) .fg-card,
+  .fg-root:not([data-fg-motion='full']) .fg-content,
+  .fg-root:not([data-fg-motion='full']) .fg-front,
+  .fg-root:not([data-fg-motion='full']) .fg-dot { transition-duration: 1ms; }
 }
+.fg-root[data-fg-motion='reduce'] .fg-card,
+.fg-root[data-fg-motion='reduce'] .fg-content,
+.fg-root[data-fg-motion='reduce'] .fg-front,
+.fg-root[data-fg-motion='reduce'] .fg-dot { transition-duration: 1ms; }
