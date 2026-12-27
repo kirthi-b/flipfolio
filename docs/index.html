@@ -170,6 +170,8 @@
       cursor: copy;
     }
     .readout:hover { color: var(--page-fg); }
+    .readout.is-copied { color: var(--page-fg); border-color: var(--page-fg); }
+    .readout:focus-visible { outline: 2px solid var(--page-fg); outline-offset: 2px; }
 
     /* ── peek contents: a flower polaroid + a city fact card ── */
     #fg.fg-root { --fg-peek-shift: -72%; }
@@ -273,7 +275,7 @@
           <folder-gallery id="fg" mode="stack" data-fg-theme="light" label="Global cities"></folder-gallery>
         </div>
       </div>
-      <div class="readout" id="readout" title="Click to copy"></div>
+      <div class="readout" id="readout" role="button" tabindex="0" title="Click to copy" aria-live="polite"></div>
     </section>
   </main>
 
@@ -425,13 +427,31 @@
     });
 
     /* ── live API readout ── */
+    let readoutText = '';
+    let readoutTimer;
     function updateReadout() {
       const peekVal = peekOn ? (matchMedia('(hover: hover)').matches ? 'hover' : 'always') : 'off';
       const opts = [`mode: '${currentMode}'`, `peek: '${peekVal}'`];
-      readout.textContent = `createFolderGallery(el, { items, ${opts.join(', ')} })  /  data-fg-theme="${currentTheme}"`;
+      readoutText = `createFolderGallery(el, { items, ${opts.join(', ')} })  /  data-fg-theme="${currentTheme}"`;
+      clearTimeout(readoutTimer);
+      readout.classList.remove('is-copied');
+      readout.textContent = readoutText;
     }
-    readout.addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(readout.textContent);
+    // Click (or Enter/Space) copies the snippet and confirms it for a moment.
+    async function copyReadout() {
+      let ok = false;
+      try { await navigator.clipboard.writeText(readoutText); ok = true; } catch (_) { /* denied or unsupported */ }
+      clearTimeout(readoutTimer);
+      readout.classList.toggle('is-copied', ok);
+      readout.textContent = ok ? 'Copied to clipboard' : 'Copy failed: select the text instead';
+      readoutTimer = setTimeout(() => {
+        readout.classList.remove('is-copied');
+        readout.textContent = readoutText;
+      }, 1200);
+    }
+    readout.addEventListener('click', copyReadout);
+    readout.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyReadout(); }
     });
 
     function setTheme(theme) {
